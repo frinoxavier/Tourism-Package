@@ -23,6 +23,7 @@ jobs:
 
     env:
       MLFLOW_TRACKING_URI: file:/tmp/mlruns
+      MLFLOW_ALLOW_FILE_STORE: "true"
 
     steps:
       # Step 1: Checkout repository
