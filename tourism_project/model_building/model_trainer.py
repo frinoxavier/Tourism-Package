@@ -211,11 +211,17 @@ with mlflow.start_run(run_name="RandomForest_Tuning"):
 
     # Log model to MLflow
     mlflow.sklearn.log_model(
-        sk_model=best_model,
-        name="random_forest_model",
-        signature=signature,
-        input_example=input_example
-    )
+    sk_model=best_model,
+    name="random_forest_model",
+    signature=signature,
+    input_example=input_example,
+
+    skops_trusted_types=[
+        "numpy.dtype",
+        "sklearn.compose._column_transformer._RemainderColsList",
+        "sklearn.tree._tree.Tree"
+    ]
+)
 
     print("\nBest model saved:", MODEL_PATH)
 
