@@ -1,0 +1,70 @@
+
+name: Tourism Package Prediction - MLOps Pipeline
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - '.github/workflows/pipeline.yml'
+      - 'tourism_project/model_building/model_trainer.py'
+      - 'tourism_project/model_building/train.csv'
+      - 'tourism_project/model_building/test.csv'
+      - 'tourism_project/requirements.txt'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  ml-pipeline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+
+    env:
+      MLFLOW_TRACKING_URI: file:/tmp/mlruns
+
+    steps:
+      # Step 1: Checkout repository
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      # Step 2: Setup Python
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      # Step 3: Install dependencies
+      - name: Install Dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r tourism_project/requirements.txt
+
+      # Step 4: Verify dependencies
+      - name: Verify Libraries
+        run: |
+          python -c "import pandas, numpy, sklearn, mlflow, joblib; print('All libraries imported successfully')"
+
+      # Step 5: Execute ML pipeline
+      - name: Train and Evaluate Model
+        run: |
+          python tourism_project/model_building/model_trainer.py
+
+      # Step 6: Commit generated model artifacts
+      - name: Push Model Artifacts to Main
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add \
+            tourism_project/model_building/best_model.joblib \
+            tourism_project/model_building/best_params.json \
+            tourism_project/model_building/cv_results.csv
+
+          if git diff --cached --quiet; then
+            echo "No model artifact changes to commit."
+          else
+            git commit -m "Update trained model artifacts [skip ci]"
+            git push origin HEAD:main
+          fi
